@@ -30,9 +30,9 @@ The repository includes inference scripts, graphical interfaces, browser-based v
 
 The complete pipeline and dataset are described in:
 
-Kim Bjerge, Simon Wogram, Pau Enric Serra-Marin, and Toke T. Høye, “InsectDCT: A generalised pipeline for detection, taxonomic classification, and tracking of insects in camera-trap recordings” (2026, bioRxiv).
+Kim Bjerge, Simon Wogram, Pau Enric Serra-Marin, and Toke T. Høye, “InsectDCT: A generalised pipeline for detection, taxonomic classification, and tracking of insects in camera-trap recordings” (2026, Ecological Informatics).
 
-- **Preprint:** https://doi.org/10.64898/2026.07.07.736939
+- **Publication in Ecological Informatics :** https://doi.org/10.1016/j.ecoinf.2026.104168
 - **V6 training and test datasets:** https://zenodo.org/records/21154490
 
 ## Example
