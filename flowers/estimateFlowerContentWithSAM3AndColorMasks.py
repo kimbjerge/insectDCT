@@ -71,21 +71,6 @@ IMAGE_EXTENSIONS = {
     ".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"
 }
 
-
-# ============================================================
-# 2. INITIALISE SAM3
-# ============================================================
-
-overrides = {
-    "conf": SAM_CONFIDENCE,
-    "task": "segment",
-    "mode": "predict",
-    "model": MODEL_PATH,
-}
-
-predictor = SAM3SemanticPredictor(overrides=overrides)
-
-
 # ============================================================
 # 3. FIND IMAGES
 # ============================================================
@@ -615,7 +600,7 @@ def create_mask_visualization(image, masks, output_path):
 # 9. ANALYSE ONE IMAGE
 # ============================================================
 
-def analyse_image(image_path):
+def analyse_image(predictor, image_path):
     """
     Run SAM3 and HSV filtering on one image.
 
@@ -880,7 +865,7 @@ def analyse_image(image_path):
 # 10. PROCESS ALL IMAGES
 # ============================================================
 
-def main():
+def main(predictor):
 
     image_paths = find_images(INPUT_FOLDER)
 
@@ -904,7 +889,7 @@ def main():
                 f"\nImage {index + 1}/{len(image_paths)}"
             )
     
-            result = analyse_image(image_path)
+            result = analyse_image(predictor, image_path)
     
             if result is not None:
                 results.append(result)
@@ -1054,4 +1039,17 @@ if __name__ == "__main__":
     MIN_COLOUR_FRACTION = args.fraction
     SKIP_IMAGES = args.skip
     
-    main()
+    # ============================================================
+    # 2. INITIALISE SAM3
+    # ============================================================
+
+    overrides = {
+        "conf": SAM_CONFIDENCE,
+        "task": "segment",
+        "mode": "predict",
+        "model": MODEL_PATH,
+    }
+
+    predictor = SAM3SemanticPredictor(overrides=overrides)
+    
+    main(predictor)
