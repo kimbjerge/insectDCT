@@ -44,7 +44,7 @@ FLOWER_PROMPT = "flower" # See args
 SKIP_IMAGES = 1 # See args
 
 # SAM3 confidence threshold.
-SAM_CONFIDENCE = 0.3 # See args
+SAM_CONFIDENCE = 0.5 # See args
 
 # Minimum fraction of pixels in a SAM3 mask that must match
 # the HSV colour mask for the detection to be accepted.
@@ -990,7 +990,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--conf",
         type=float,
-        default=0.3,
+        default=0.5,
         help="SAM 3 confidence threshold"
     )
     
