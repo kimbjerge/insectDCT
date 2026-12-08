@@ -90,11 +90,12 @@ Pi HQ video recordings are also discussed in the paper by Serra-Marin et al.: ht
 
 ### Programs available in the launcher
 
-The **Smart AI Insect Program Launcher** provides access to eight tools:
+The **Smart AI Insect Program Launcher** provides access to nine tools:
 
 | Tool | Script or file | Purpose |
 |---|---|---|
 | Insect Detector and Classifier | `pipeDetectAndClassifyInsectsGUI.py` | Runs YOLO detection and hierarchical classification. |
+| Fast Insect Detector and Classifier | `pipeDetectAndClassifyInsectsFastGUI.py` | Runs the same detection and classification with the speed-ups enabled. |
 | Insect Tracker | `pipeTrackInsectsGUI.py` | Tracks detections from `*-CL.csv` files. |
 | Insect Crop Generator | `createCropsGUI.py` | Generates image crops from classified detections. |
 | Insect Track Generator | `createTrackCropsGUI.py` | Creates plots of tracked insects from `*-TRS.csv` files. |
@@ -103,7 +104,7 @@ The **Smart AI Insect Program Launcher** provides access to eight tools:
 | Open Insect Crops Viewer in Browser | `insect_crops_viewer.html` | Views image crops from classified detections. |
 | Open Track Crops Viewer in Browser | `track_crops_viewer.html` | Views image crops associated with tracks and taxa. |
 
-The first four tools can also be run from the command line.
+The first five tools can also be run from the command line.
 
 ## Command-line usage
 
@@ -142,6 +143,21 @@ python pipeDetectAndClassifyInsectsTaxon.py --dataset V7
 By default, the script performs detection and classification using ConvNeXt-Base on `CUDA:0`. The `--device cpu` option runs on the CPU. `EfficientNetV2S` is a smaller, faster classification model, with lower accuracy than ConvNeXt-Base according to the project documentation. For Raspberry Pi, the original README recommends using a YOLO11s model by changing the `--yoloWeights` parameter in the source code when using the NCNN option.
 
 When `--useExifTime True` is enabled, image timestamps are read from EXIF metadata instead of the filename. Supported filename patterns include `CAM1_YYYY_MM_DD_HH_MM_SS.jpg` and `CAM1_YYYYMMDDHHMMSS_...jpg`.
+
+### Fast detection and classification
+
+Three optional speed-ups give the same results in less time. They are off by default, and the **Fast Insect Detector and Classifier** in the launcher enables all three.
+
+```bash
+# Run on a video with all three speed-ups
+python pipeDetectAndClassifyInsectsTaxon.py --video "./project/videos/C2_2022_07_21_09_46_22.avi" --fastMIE True --fastClassifier True --threads True
+```
+
+- `--fastMIE`: computes the motion-enhanced image with integer arithmetic.
+- `--fastClassifier`: prepares the insect crops faster and runs the classifier in PyTorch inference mode.
+- `--threads`: writes the result movie in a background thread; for videos, frames are also read and motion-enhanced in the background.
+
+In tests on two videos with an Apple M4 Pro GPU, processing time was 10% and 18% shorter, and the CSV files and result movies were identical.
 
 ### Detect and classify insects without resizing large images
 

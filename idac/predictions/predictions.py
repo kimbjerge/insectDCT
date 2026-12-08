@@ -16,6 +16,8 @@ class Predictions:
         self.species = self.config["species"]
         self.noPredicions = 0
         self.noFilteredPredicions = 0
+        self.indexedPredictions = None
+        self.predictionsByImage = {}
 
 
     def getPredictions(self):
@@ -262,7 +264,12 @@ class Predictions:
          
         ooi = []
         count = 0
-        for predict in predictions:
+        if self.indexedPredictions is not predictions:
+            self.indexedPredictions = predictions
+            self.predictionsByImage = {}
+            for predict in predictions:
+                self.predictionsByImage.setdefault(predict['image'], []).append(predict)
+        for predict in self.predictionsByImage.get(filename, []):
             if filename == predict['image']:
                 obj = ObjectOfInterrest(predict['x1'], predict['y1'], predict['w'], predict['h'])
                 obj.label = self.species[predict['class']-1]

@@ -2,7 +2,7 @@
 """
 Created on Thu Feb 13 16:11:38 2025
 
-@author: Kim Bjerge
+@author: Kim Bjerge, Otar Sakhiashvili
 """
 
 import os
@@ -18,6 +18,7 @@ import time
 #from common.cnn_classifier import CnnClassifier # Uncomment if flat classifier should be used
 from common.hierarchical_classifier import HierarchicalClassifier
 from common.motionEnhancement import MotionEnhancement
+from common.fast_pipeline import FastMotionEnhancement, FrameReader, AsyncMovieWriter
 
 torch.cuda.empty_cache()
 gc.collect()
@@ -27,6 +28,7 @@ from PIL import Image
 from PIL.ExifTags import TAGS
 
 results_dir = './detections/'
+asyncMovie = None
 crops_dic_insect = './crops/'
 
 useMambo = False
@@ -173,7 +175,7 @@ numClassifications = 0
 totalTimeClassification = 0
 
 #%% Pipe line to process each frame using motion informed enhancement if useMotion=True
-def processFrame(frame, frame_time, frame_count, frames_after, useMotion, saveMovie, args, filename='', prevFilename=''):
+def processFrame(frame, frame_time, frame_count, frames_after, useMotion, saveMovie, args, filename='', prevFilename='', motion=None):
     # Global variables:  MIE, modelDetector, modelClassifier, movie_writer, csv_writer
     global numDetections
     global totalTimeDetections
@@ -186,7 +188,10 @@ def processFrame(frame, frame_time, frame_count, frames_after, useMotion, saveMo
     timestamp_time_str = frame_time.strftime("%H%M%S")
 
     if useMotion:
-        frame, imgPrev = MIE.motion_image(frame)
+        if motion is not None:
+            frame, imgPrev = motion
+        else:
+            frame, imgPrev = MIE.motion_image(frame)
         if frame_count > 0: 
             frame_count = frame_count - 1 # Previous frame is the main image to be analyzed for motion
 
@@ -316,8 +321,11 @@ def processFrame(frame, frame_time, frame_count, frames_after, useMotion, saveMo
               
     if insectFound or frames_after > 0:
         frames_after -= 1
-        image = cv2.resize(frame, dim, interpolation = cv2.INTER_AREA)
-        movie_writer.write(image) # cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
+        if asyncMovie is not None:
+            asyncMovie.put(frame)
+        else:
+            image = cv2.resize(frame, dim, interpolation = cv2.INTER_AREA)
+            movie_writer.write(image) # cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
 
     prevFilename = filename
     return prevFilename, frames_after 
@@ -378,6 +386,10 @@ if __name__=='__main__':
                                                            # "Strong" results in more Unsure classification 
                                                            # "Weak" allows insects to be classified to higher ranks when unsure at lower ranks with inconsistent taxonomic
 
+    parser.add_argument('--fastMIE', default='', type=bool)
+    parser.add_argument('--fastClassifier', default='', type=bool)
+    parser.add_argument('--threads', default='', type=bool)
+
     args = parser.parse_args() 
     
     if args.resultsDir != "":
@@ -400,7 +412,7 @@ if __name__=='__main__':
     useMotion = False
     if "Motion" in args.yoloWeights: # Use motion informed enhancement in detecting insects
         useMotion = True
-        MIE = MotionEnhancement()
+        MIE = FastMotionEnhancement() if args.fastMIE else MotionEnhancement()
     
     # Load the YOLO11 insect detector model
     if args.optimized == "ncnn":
@@ -447,6 +459,8 @@ if __name__=='__main__':
             
         modelClassifier = createHierarchicalClassifier(hierarchicalWeights, hierarchicalLabels, hierarchicalThresholds, imageCropSize, 
                                                        stdThreshold=args.thresholdStd, device=args.device, modelName=args.modelType)
+        if args.fastClassifier:
+            modelClassifier.setFast(True)
         
     # Open the input video file if specified
     if video_path != '': # Process video file
@@ -518,6 +532,8 @@ if __name__=='__main__':
         scale = args.scale # Scale factor used when movie with predictions created
         dim = (int(imgWidth*scale), int(imgHeight*scale))
         movie_writer = cv2.VideoWriter(results_dir + args.moviePredict, cv2.VideoWriter_fourcc(*'DIVX'), fps, dim)
+        if args.threads:
+            asyncMovie = AsyncMovieWriter(movie_writer, dim)
 
     print(version, args)
     with open(args.resultsDir+"/pipeDetectAndClassifyInsectsTaxon.txt", "a") as f:
@@ -538,8 +554,12 @@ if __name__=='__main__':
         tA = time.time()
         # Processing video
         frame_time = start_time # frame_time global variable
+        if args.threads:
+            for frame_count, frame, motion in FrameReader(cap, frame_stride, MIE if useMotion else None):
+                frame_time = frame_time + datetime.timedelta(milliseconds=time_interval)
+                prevFilname, frames_after = processFrame(frame, frame_time, frame_count, frames_after, useMotion, saveMovie, args, args.video.split('/')[-1], prevFilename, motion)
         # Loop through the video frames
-        while cap.isOpened():
+        while not args.threads and cap.isOpened():
             # Read a frame from the video
             success, frame = cap.read()
             if success: 
@@ -573,6 +593,8 @@ if __name__=='__main__':
 
     # Release the video capture object and close the display window
     csvfile.close()
+    if asyncMovie is not None:
+        asyncMovie.close()
     if saveMovie:
         movie_writer.release()
     if csvfileInfo is not int:

@@ -30,6 +30,16 @@ class HierarchicalClassifier:
         self.labelsL2 = labelsL2
         self.labelsL3 = labelsL3
         self.numeric_hierarchyL1, self.numeric_hierarchyL2 = self.words_to_indices()
+        self.fast = False
+    
+    def setFast(self, fast=True):
+        self.fast = fast
+    
+    def preprocessFast(self, imageCrop):
+        image = self.resize_image(imageCrop, (self.img_size, self.img_size))
+        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+        image = torch.from_numpy(image).permute(2, 0, 1).unsqueeze(0).contiguous()
+        return image.float().div(255).to(self.device)
     
     def words_to_indices(self):
         '''Convert the classes from words to indices.
@@ -253,15 +263,24 @@ class HierarchicalClassifier:
         Classify single a image with the hierarchal model following outlier and hierachy checking
         """
         
-        self.createBatch(1)
-        self.appendToBatch(imageCrop)
-        self.imagesInBatch = self.imagesInBatch.to(self.device)
-        
-        level1class_pred, level2class_pred, level3class_pred = self.model(self.imagesInBatch)
-                
-        level1class_pred = level1class_pred.cpu().detach().numpy()
-        level2class_pred = level2class_pred.cpu().detach().numpy()
-        level3class_pred = level3class_pred.cpu().detach().numpy()
+        if self.fast:
+            with torch.inference_mode():
+                predictions = torch.cat(self.model(self.preprocessFast(imageCrop)), dim=1).cpu().numpy()
+            n1 = len(self.labelsL1)
+            n2 = n1 + len(self.labelsL2)
+            level1class_pred = predictions[:, :n1]
+            level2class_pred = predictions[:, n1:n2]
+            level3class_pred = predictions[:, n2:]
+        else:
+            self.createBatch(1)
+            self.appendToBatch(imageCrop)
+            self.imagesInBatch = self.imagesInBatch.to(self.device)
+            
+            level1class_pred, level2class_pred, level3class_pred = self.model(self.imagesInBatch)
+                    
+            level1class_pred = level1class_pred.cpu().detach().numpy()
+            level2class_pred = level2class_pred.cpu().detach().numpy()
+            level3class_pred = level3class_pred.cpu().detach().numpy()
         
         predicted_labels1 = np.argmax(level1class_pred, axis=1)
         predicted_labels2 = np.argmax(level2class_pred, axis=1)

@@ -60,6 +60,9 @@ class ParallelApp:
 
         ttk.Button(frame, text="Open Track Crops Viewer in Browser",
                    command=lambda: self.open_html("track_crops_viewer.html")).grid(row=3, column=1, padx=10, pady=20)
+
+        ttk.Button(frame, text="Fast Insect Detector and Classifier",
+                   command=lambda: self.start_program("pipeDetectAndClassifyInsectsFastGUI.py")).grid(row=4, column=0, padx=10, pady=10)
         
     # -----------------------------------------------------------
     # Start a separate Python script
