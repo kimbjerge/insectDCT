@@ -332,7 +332,9 @@ def processFrame(frame, frame_time, frame_count, frames_after, useMotion, saveMo
 
 if __name__=='__main__':
 
-    version = "pipeDetectAndClassifyInsectsTaxon.py version: 1.7.0\n" # Supporting hierachical classifier trained on classifier dataset V7 and detector dataset V8 
+    version = "pipeDetectAndClassifyInsectsTaxon.py version: 1.8.0\n" 
+    # Supporting hierachical classifier trained on classifier dataset V7 and detector dataset V8 
+    # Optimized for faster execution
     
     parser = argparse.ArgumentParser()
     

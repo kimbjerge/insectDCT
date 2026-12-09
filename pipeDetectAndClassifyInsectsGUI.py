@@ -13,7 +13,7 @@ import sys
 class App:
     def __init__(self, root):
         self.root = root
-        self.root.title("Insect Detector and Classifier Ver. 1.2")
+        self.root.title("Insect Detector and Classifier Ver. 1.3")
 
         # Make the window fully resizable
         self.root.rowconfigure(0, weight=0)
@@ -25,7 +25,7 @@ class App:
         # -------------------------------
         # Argument variables with defaults
         # -------------------------------
-        self.yoloWeights = tk.StringVar(value="./runs/detect/insects6Motion/weights/best.pt")
+        self.yoloWeights = tk.StringVar(value="./runs/detect/insects8Motion/weights/best.pt")
         self.modelType = tk.StringVar(value="ConvNextBase")
         self.dataset = tk.StringVar(value="V6")
         self.useExifTime = tk.BooleanVar(value=False)
@@ -80,7 +80,7 @@ class App:
         rowIdx += 1
         ttk.Label(frame, text="Dataset").grid(row=rowIdx, column=0, sticky="w")
         ttk.Combobox(frame, textvariable=self.dataset,
-                     values=["V3", "V4", "V5", "V6"]).grid(row=rowIdx, column=1, sticky="ew")
+                     values=["V3", "V4", "V5", "V6", "V7"]).grid(row=rowIdx, column=1, sticky="ew")
 
         # -------------------------------
         # Video and images (with browse)
