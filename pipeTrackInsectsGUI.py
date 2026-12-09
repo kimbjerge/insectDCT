@@ -15,7 +15,7 @@ import sys
 class App:
     def __init__(self, root):
         self.root = root
-        self.root.title("Insect Tracker Ver. 1.1")
+        self.root.title("Insect Tracker Ver. 1.2")
 
         # Make GUI resizeable
         self.root.rowconfigure(1, weight=1)
@@ -83,7 +83,7 @@ class App:
         rowIdx += 1
         ttk.Label(frame, text="Dataset").grid(row=rowIdx, column=0, sticky="w")
         ttk.Combobox(frame, textvariable=self.dataset,
-                     values=["V3", "V5", "V6"]).grid(row=rowIdx, column=1, sticky="ew")
+                     values=["V3", "V5", "V6", "V7"]).grid(row=rowIdx, column=1, sticky="ew")
 
         # -----------------------
         # MovieTrack dropdown
