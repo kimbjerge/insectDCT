@@ -20,7 +20,7 @@ class App:
 
         self.process = None
 
-        self.yoloWeights = tk.StringVar(value="./runs/detect/insects8Motion/weights/best.pt")
+        self.yoloWeights = tk.StringVar(value="./runs/detect/insects8Motion11s/weights/best.pt")
         self.modelType = tk.StringVar(value="ConvNextBase")
         self.dataset = tk.StringVar(value="V6")
         self.useExifTime = tk.BooleanVar(value=False)
